@@ -2,6 +2,8 @@
 
 Aplikasi undangan digital. Superadmin mengatur template. Pemilik akun membuat draf, mengisi detail acara, memilih alamat unik, lalu menerbitkan undangan. Tamu membuka link dan mengirim RSVP tanpa akun.
 
+Untuk pindah laptop atau melanjutkan kerja di sesi baru, baca [HANDOFF.md](HANDOFF.md).
+
 ## Stack
 
 | Bagian | Teknologi |
