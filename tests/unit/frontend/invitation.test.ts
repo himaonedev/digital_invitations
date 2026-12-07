@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { buildRsvpPayload, formatEventDate, publicInvitationLink, resolveInvitationView } from '../../../app/utils/invitation'
+import { buildRsvpPayload, formatEventDate, publicInvitationLink, resolveInvitationView } from '../../../app/lib/invitation'
 
 describe('alamat undangan', () => {
   test('domain utama membuka dashboard', () => {

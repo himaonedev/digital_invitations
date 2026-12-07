@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { account, guest, invitation, slug, template } from '../../src/validations/schemas'
+import { slugSchema as slug } from '../../src/lib/validation'
+import { accountSchema as account } from '../../src/modules/auth/auth.schema'
+import { invitationSchema as invitation } from '../../src/modules/invitations/invitation.schema'
+import { guestRsvpSchema as guest } from '../../src/modules/public/public.schema'
+import { templateSchema as template } from '../../src/modules/templates/template.schema'
 
 const draft = {
   slug: 'aldo-desi',

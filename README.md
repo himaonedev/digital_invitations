@@ -8,7 +8,7 @@ Untuk pindah laptop atau melanjutkan kerja di sesi baru, baca [HANDOFF.md](HANDO
 
 | Bagian | Teknologi |
 | --- | --- |
-| Frontend | Nuxt 4, Vue 3, TypeScript, CSS |
+| Frontend | Nuxt 4, Vue 3, TypeScript, Tailwind CSS v4, shadcn-vue |
 | API | Bun, Express 5, TypeScript, Zod 4 |
 | Data | PostgreSQL, Drizzle ORM, Drizzle Kit |
 | Sesi dan rate limit | Redis, cookie sesi HTTP-only |
@@ -18,32 +18,32 @@ Untuk pindah laptop atau melanjutkan kerja di sesi baru, baca [HANDOFF.md](HANDO
 
 ```text
 digital_invitations/
-├── app/                      # Frontend Nuxt
+├── app/                      # Frontend Nuxt (modular)
 │   ├── app.vue               # Memilih dashboard, undangan publik, atau pratinjau
-│   ├── components/dashboard/ # Login, dashboard, editor, dan pengelolaan template
-│   ├── components/public/    # Halaman undangan dan formulir RSVP
+│   ├── assets/css/main.css   # Tailwind CSS v4 dan token tema shadcn-vue
+│   ├── components/ui/        # Komponen primitif shadcn-vue (Button, Card, Input, dll.)
 │   ├── composables/          # State dan umpan balik permintaan API
-│   ├── types/                # Tipe data frontend
-│   ├── utils/                # Alamat undangan, tanggal, dan payload RSVP
-│   └── assets/main.css
-├── src/                      # Backend Express
-│   ├── index.ts              # Koneksi layanan, seed, dan start API
-│   ├── app.ts                # Setup Express dan middleware
-│   ├── config/               # Konfigurasi environment
-│   ├── controllers/          # Handler akun, undangan, template, dan RSVP publik
-│   ├── database/             # PostgreSQL, Redis, skema Drizzle, dan seed
-│   ├── middleware/           # Autentikasi, origin, dan error handler
-│   ├── routes/               # Peta endpoint /api
-│   ├── services/             # Akun, sesi, rate limit, dan query undangan bersama
-│   └── validations/          # Skema Zod
+│   ├── lib/                  # Helper cn() dan utilitas undangan (alamat, tanggal, payload RSVP)
+│   └── modules/              # Modul fitur (auth, dashboard, invitations, public, templates)
+│       └── <modul>/          # Masing-masing berisi *.types.ts, *.service.ts, dan components/
+├── src/                      # Backend Express (modular)
+│   ├── server.ts             # Setup Express, middleware, mount modul, dan start API
+│   ├── config/               # Konfigurasi environment (env.ts)
+│   ├── db/                   # Koneksi Drizzle PostgreSQL (index.ts) dan skema + relasi (schema.ts)
+│   ├── lib/                  # Redis client, HTTP error handler, dan helper validasi bersama
+│   ├── middleware/           # Autentikasi, origin, rate limiter, dan error handler
+│   ├── modules/              # Modul fitur (auth, invitations, public, templates)
+│   │   └── <modul>/          # Masing-masing berisi *.routes.ts, *.controller.ts, *.service.ts, *.schema.ts
+│   └── scripts/              # Seeding template bawaan dan akun superadmin (seed.ts)
 ├── tests/unit/               # Unit test backend dan frontend
 ├── .env.example
 ├── drizzle.config.ts
 ├── nuxt.config.ts
-└── package.json
+├── package.json
+└── PRD.md
 ```
 
-Alur publish bisa ditelusuri dari `src/routes/invitations.ts`, lalu `src/middleware/auth.ts` dan `src/controllers/invitations.ts`.
+Alur publish bisa ditelusuri dari `src/modules/invitations/invitation.routes.ts`, lalu `src/middleware/auth.ts`, `src/modules/invitations/invitation.controller.ts`, dan `src/modules/invitations/invitation.service.ts`.
 
 ## Instalasi Windows tanpa Docker
 
@@ -101,9 +101,10 @@ API menyiapkan dua template bawaan saat startup. Kredensial admin di `.env` memb
 
 ```powershell
 bun --env-file=.env run db:push
+bun run db:seed
 ```
 
-Perintah ini menyinkronkan skema Drizzle ke database yang ditunjuk oleh `DATABASE_URL`. Gunakan database development saat mengikuti langkah ini.
+Perintah `db:push` menyinkronkan skema Drizzle ke database yang ditunjuk oleh `DATABASE_URL`, sedangkan `db:seed` menjalankan seeding template bawaan dan akun superadmin secara manual (juga berjalan otomatis saat API start). Gunakan database development saat mengikuti langkah ini.
 
 ### 5. Jalankan API dan frontend
 
@@ -136,7 +137,7 @@ Slug unik per undangan dan dikunci setelah publish. Detail acara masih bisa diub
 Jalankan dari root proyek setelah `bun install`.
 
 ```powershell
-bun run test
+bun test tests/unit
 ```
 
 Tes menguji normalisasi akun dan slug, validasi draf, template, batas jumlah tamu, serta middleware origin. Unit test frontend di `tests/unit/frontend/` menguji pemilihan halaman berdasarkan URL, pembuatan link, format tanggal, dan payload RSVP. Tes ini bisa dijalankan tanpa menyalakan Nuxt, Express, PostgreSQL, atau Redis. Untuk mengecek koneksi dan perilaku antar-layanan, gunakan alur uji manual di atas.
@@ -148,7 +149,7 @@ bun run build
 node .output/server/index.mjs
 ```
 
-Untuk menjalankan API tanpa mode watch, gunakan `bun --env-file=.env src/index.ts` di proses terpisah. Set `APP_DOMAIN` di API ke domain utama, misalnya `undangandigital.com`. Arahkan DNS domain utama dan wildcard `*.undangandigital.com` ke reverse proxy dengan HTTPS untuk keduanya. Teruskan hostname asli ke Nuxt. Nuxt menggunakan hostname seperti `aldodandesi.undangandigital.com` untuk mengambil data undangan dari Express.
+Untuk menjalankan API tanpa mode watch, gunakan `bun run start` (atau `bun --env-file=.env src/server.ts`) di proses terpisah. Set `APP_DOMAIN` di API ke domain utama, misalnya `undangandigital.com`. Arahkan DNS domain utama dan wildcard `*.undangandigital.com` ke reverse proxy dengan HTTPS untuk keduanya. Teruskan hostname asli ke Nuxt. Nuxt menggunakan hostname seperti `aldodandesi.undangandigital.com` untuk mengambil data undangan dari Express.
 
 Express mendengarkan di loopback. Nuxt meneruskan `/api/**` ke Express. Jika port API berubah, set `API_ORIGIN` di lingkungan proses Nuxt sebelum dev atau build, misalnya `$env:API_ORIGIN = 'http://127.0.0.1:4001'`.
 
